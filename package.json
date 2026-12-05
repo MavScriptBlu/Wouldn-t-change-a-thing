@@ -1,0 +1,14 @@
+{
+  "name": "i-wouldnt-change-a-thing",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check main.js && node --check DreamScene.js && node --check ChoiceScene.js && node --check TrueEndingScene.js",
+    "lint": "node --check server.js && node --check main.js && node --check DreamScene.js && node --check ChoiceScene.js && node --check TrueEndingScene.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

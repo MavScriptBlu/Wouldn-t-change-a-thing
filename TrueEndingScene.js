@@ -3,77 +3,81 @@
 class TrueEndingScene extends Phaser.Scene {
 	constructor() {
 		super("TrueEndingScene");
+		this.restarting = false;
 	}
 
 	preload() {
-		// Make sure the file name matches exactly what you have in your folder
-		this.load.video("endingVideo", "assets/Scene_a_cozy.mp4");
+		if (!this.cache.video.exists("endingVideo")) {
+			this.load.video("endingVideo", "assets/Scene_a_cozy.mp4");
+		}
 	}
 
 	create() {
+		this.restarting = false;
 		const width = this.scale.width;
 		const height = this.scale.height;
 
+		this.cameras.main.setBackgroundColor("#000000");
+
+		// Stop dream music cleanly if still active
+		this.sound.stopByKey("dreamMusic");
+
 		// 1. THE VIDEO
-		// We place it at center screen
 		const vid = this.add.video(width / 2, height / 2, "endingVideo");
-
-		// CRITICAL CHANGE: setLoop(false)
-		// We want it to play once and stop on the black screen at the end.
-		vid.play(false);
-
-		// CARD 2: Scale Factor Math - Wait for video to load, then calculate proper scale
-		vid.on('play', () => {
-			const scaleX = width / vid.width;
-			const scaleY = height / vid.height;
-			const finalScale = Math.max(scaleX, scaleY);
-			vid.setScale(finalScale);
-		});
-
-		// Optional: Ensure volume is up (though browsers sometimes block audio until interaction)
 		vid.setVolume(1);
 
-		// 2. THE TEXT LAYERS
-		// These are hidden (alpha: 0) initially
+		const fitVideo = () => {
+			if (vid.width > 0 && vid.height > 0) {
+				const scaleX = width / vid.width;
+				const scaleY = height / vid.height;
+				vid.setScale(Math.max(scaleX, scaleY));
+			}
+		};
 
-		// Main emotional text
+		vid.on("play", fitVideo);
+		vid.on("metadata", fitVideo);
+		vid.play(false);
+
+		// 2. THE TEXT LAYERS
 		const mainText = this.add
-			.text(width / 2, height / 2, "I wouldn't change a thing.", {
-				fontFamily: "Arial",
-				fontSize: 32,
-				color: "#ffffff",
+			.text(width / 2, height / 2 - 10, "I wouldn't change a thing.", {
+				fontFamily: '"Fraunces", Georgia, serif',
+				fontSize: "30px",
+				color: "#fff9ef",
 				align: "center",
 				fontStyle: "italic",
 			})
 			.setOrigin(0.5)
-			.setAlpha(0);
+			.setAlpha(0)
+			.setDepth(10);
 
-		// Subtext / Thank you
 		const thankText = this.add
-			.text(width / 2, height / 2 + 60, "(Thank you, Ru.)", {
-				fontFamily: "Arial",
-				fontSize: 18,
-				color: "#888888",
+			.text(width / 2, height / 2 + 44, "(Thank you, Ru.)", {
+				fontFamily: '"Plus Jakarta Sans", Arial, sans-serif',
+				fontSize: "15px",
+				color: "#a89d94",
 				align: "center",
 			})
 			.setOrigin(0.5)
-			.setAlpha(0);
+			.setAlpha(0)
+			.setDepth(10);
 
-		// Restart prompt (Optional, appears very late)
 		const restartText = this.add
-			.text(width / 2, height - 40, "Press ENTER to wake up", {
-				fontFamily: "Arial",
-				fontSize: 14,
-				color: "#444444",
+			.text(width / 2, height - 38, "Press ENTER or click to wake up", {
+				fontFamily: '"Plus Jakarta Sans", Arial, sans-serif',
+				fontSize: "12px",
+				color: "#7a7068",
 			})
 			.setOrigin(0.5)
-			.setAlpha(0);
+			.setAlpha(0)
+			.setDepth(10)
+			.setInteractive({ useHandCursor: true });
 
-		// 3. THE TIMING
-		// Based on your video, the screen goes dark around 6-7 seconds.
-		// We wait for that darkness before showing the text.
+		restartText.on("pointerover", () => restartText.setColor("#dfd3c8"));
+		restartText.on("pointerout", () => restartText.setColor("#7a7068"));
+		restartText.on("pointerdown", () => this.wakeUp());
 
-		// Fade in main text at 7 seconds (7000ms)
+		// 3. TIMING
 		this.tweens.add({
 			targets: mainText,
 			alpha: 1,
@@ -82,37 +86,39 @@ class TrueEndingScene extends Phaser.Scene {
 			ease: "Power2",
 		});
 
-		// Fade in thank you text at 10 seconds (10000ms)
 		this.tweens.add({
 			targets: thankText,
 			alpha: 1,
 			duration: 2000,
-			delay: 10000,
+			delay: 9800,
 			ease: "Power2",
 		});
 
-		// Show restart button way later, so they sit in the moment
 		this.tweens.add({
 			targets: restartText,
 			alpha: 1,
-			duration: 1000,
-			delay: 14000,
+			duration: 1200,
+			delay: 13000,
 			ease: "Linear",
 		});
 
-		// 4. RESTART LOGIC - Changed to ENTER key to avoid conflict with sitting mechanic
 		this.enterKey = this.input.keyboard.addKey(
 			Phaser.Input.Keyboard.KeyCodes.ENTER
 		);
 	}
 
+	wakeUp() {
+		if (this.restarting) return;
+		this.restarting = true;
+		this.cameras.main.fadeOut(1000, 0, 0, 0);
+		this.time.delayedCall(1000, () => {
+			this.scene.start("TitleScene");
+		});
+	}
+
 	update() {
-		// Allow restart only after the video is likely done
 		if (Phaser.Input.Keyboard.JustDown(this.enterKey)) {
-			this.cameras.main.fadeOut(1000, 0, 0, 0);
-			this.time.delayedCall(1000, () => {
-				this.scene.start("DreamScene");
-			});
+			this.wakeUp();
 		}
 	}
 }

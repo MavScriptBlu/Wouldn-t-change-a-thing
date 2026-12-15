@@ -21,7 +21,7 @@ const config = {
 			debug: false,
 		},
 	},
-	scene: [DreamScene, ChoiceScene, TrueEndingScene],
+	scene: [TitleScene, DreamScene, ChoiceScene, TrueEndingScene],
 };
 
 new Phaser.Game(config);

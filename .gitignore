@@ -1,0 +1,4 @@
+# Keys and passwords stay out of git. The example file is fine to share.
+.env
+.env.*
+!.env.example
